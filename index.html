@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>BERMUDA NAVARRO</title>
+<style>
+*{box-sizing:border-box}
+html,body{
+  margin:0;
+  width:100%;
+  min-height:100%;
+  font-family:Arial, Helvetica, sans-serif;
+  background:#fff;
+  color:#111;
+  overflow:hidden;
+  touch-action:none;
+}
+.app{
+  width:100vw;
+  height:100dvh;
+  background:#fff;
+  position:relative;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+}
+.title{
+  position:fixed;
+  top:14px;
+  left:0;
+  right:0;
+  text-align:center;
+  z-index:20;
+  pointer-events:none;
+}
+.title h1{
+  margin:0;
+  font-size:clamp(28px, 8vw, 56px);
+  font-weight:900;
+  letter-spacing:.08em;
+}
+.hint{
+  margin-top:6px;
+  font-size:12px;
+  letter-spacing:.12em;
+  font-weight:700;
+  color:#777;
+}
+.colors{
+  position:fixed;
+  top:18px;
+  right:14px;
+  display:flex;
+  gap:9px;
+  background:#fff;
+  padding:7px;
+  border-radius:999px;
+  border:1px solid #eee;
+  z-index:30;
+}
+.colorBtn{
+  width:31px;
+  height:31px;
+  border-radius:50%;
+  border:3px solid #fff;
+  box-shadow:0 3px 10px rgba(0,0,0,.15);
+}
+.colorBtn.active{outline:3px solid #111}
+#beige{background:#b7a27b}
+#marino{background:#1e3557}
+#verde{background:#6f7550}
+.viewer{
+  width:100vw;
+  height:100dvh;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  overflow:hidden;
+  background:#fff;
+  padding-top:65px;
+  padding-bottom:105px;
+}
+#hero{
+  width:min(96vw, 82dvh);
+  height:min(96vw, 82dvh);
+  object-fit:contain;
+  transform:scale(1);
+  transform-origin:center center;
+  transition:transform .15s ease;
+  user-select:none;
+  -webkit-user-drag:none;
+  touch-action:none;
+}
+.thumbs{
+  position:fixed;
+  left:0;
+  right:0;
+  bottom:0;
+  height:102px;
+  display:flex;
+  gap:10px;
+  overflow-x:auto;
+  padding:10px 12px calc(10px + env(safe-area-inset-bottom));
+  background:#fff;
+  border-top:1px solid #eee;
+  z-index:25;
+}
+.thumb{
+  min-width:86px;
+  height:78px;
+  border:1px solid #e5e5e5;
+  border-radius:14px;
+  background:#fff;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:3px;
+  font-size:8px;
+  font-weight:900;
+}
+.thumb.active{outline:3px solid #111}
+.thumb img{
+  width:66px;
+  height:50px;
+  object-fit:contain;
+}
+.controls{
+  position:fixed;
+  right:13px;
+  top:50%;
+  transform:translateY(-50%);
+  display:flex;
+  flex-direction:column;
+  gap:12px;
+  z-index:30;
+}
+.btn{
+  width:48px;
+  height:48px;
+  border-radius:50%;
+  border:1px solid #e5e5e5;
+  background:#fff;
+  font-size:22px;
+  font-weight:900;
+  box-shadow:0 4px 14px rgba(0,0,0,.08);
+}
+.logo{
+  position:fixed;
+  right:14px;
+  bottom:116px;
+  z-index:22;
+  pointer-events:none;
+}
+.logo img{
+  width:min(145px, 32vw);
+  height:auto;
+  display:block;
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="title">
+    <h1>BERMUDA NAVARRO</h1>
+    <div class="hint">DESLIZÁ PARA ROTAR</div>
+  </div>
+
+  <div class="colors">
+    <button class="colorBtn active" id="beige" aria-label="Beige"></button>
+    <button class="colorBtn" id="marino" aria-label="Marino"></button>
+    <button class="colorBtn" id="verde" aria-label="Verde seco"></button>
+  </div>
+
+  <div class="viewer" id="viewer">
+    <img id="hero" src="" alt="Bermuda Navarro">
+  </div>
+
+  <div class="controls">
+    <button class="btn" id="zoomIn">＋</button>
+    <button class="btn" id="zoomOut">－</button>
+    <button class="btn" id="play">▶</button>
+    <button class="btn" id="reset">↻</button>
+  </div>
+
+  <div class="logo"><img src="logo_riemerso.png" alt="Riemerso"></div>
+  <div class="thumbs" id="thumbs"></div>
+</div>
+
+<script>
+const variants = {"Beige": ["beige_1.jpg", "beige_2.jpg", "beige_3.jpg", "beige_4.jpg", "beige_5.jpg"], "Marino": ["marino_1.jpg", "marino_2.jpg", "marino_3.jpg", "marino_4.jpg", "marino_5.jpg"], "Verde Seco": ["verde_seco_1.jpg", "verde_seco_2.jpg", "verde_seco_3.jpg", "verde_seco_4.jpg", "verde_seco_5.jpg"]};
+const labels = ["FRENTE", "FRENTE LATERAL", "LATERAL", "ESPALDA LATERAL", "ESPALDA"];
+let color = "Beige";
+let idx = 0;
+let zoom = 1;
+let playing = false;
+let timer = null;
+
+const hero = document.getElementById("hero");
+const thumbs = document.getElementById("thumbs");
+const play = document.getElementById("play");
+
+function applyZoom(){
+  hero.style.transform = "scale(" + zoom + ")";
+}
+
+function show(){
+  hero.src = variants[color][idx];
+  applyZoom();
+}
+
+function renderThumbs(){
+  thumbs.innerHTML = "";
+  variants[color].forEach((src, i) => {
+    const t = document.createElement("button");
+    t.className = "thumb" + (i === idx ? " active" : "");
+    t.innerHTML = `<img src="${src}" alt=""><span>${labels[i]}</span>`;
+    t.onclick = () => {
+      idx = i;
+      stop();
+      show();
+      renderThumbs();
+    };
+    thumbs.appendChild(t);
+  });
+}
+
+function render(){
+  show();
+  renderThumbs();
+}
+
+function next(step=1){
+  idx = (idx + step + variants[color].length) % variants[color].length;
+  render();
+}
+
+function stop(){
+  playing = false;
+  clearInterval(timer);
+  play.textContent = "▶";
+}
+
+document.getElementById("beige").onclick = () => { color="Beige"; idx=0; stop(); setActiveColor("beige"); render(); };
+document.getElementById("marino").onclick = () => { color="Marino"; idx=0; stop(); setActiveColor("marino"); render(); };
+document.getElementById("verde").onclick = () => { color="Verde Seco"; idx=0; stop(); setActiveColor("verde"); render(); };
+
+function setActiveColor(id){
+  document.querySelectorAll(".colorBtn").forEach(b => b.classList.remove("active"));
+  document.getElementById(id).classList.add("active");
+}
+
+document.getElementById("zoomIn").onclick = () => {
+  zoom = Math.min(zoom + 0.2, 3);
+  applyZoom();
+};
+document.getElementById("zoomOut").onclick = () => {
+  zoom = Math.max(zoom - 0.2, 1);
+  applyZoom();
+};
+document.getElementById("reset").onclick = () => {
+  stop();
+  idx = 0;
+  zoom = 1;
+  render();
+};
+play.onclick = () => {
+  playing = !playing;
+  play.textContent = playing ? "❚❚" : "▶";
+  clearInterval(timer);
+  if(playing) timer = setInterval(() => next(1), 700);
+};
+
+let startX = 0;
+let dragging = false;
+
+document.getElementById("viewer").addEventListener("pointerdown", e => {
+  dragging = true;
+  startX = e.clientX;
+  stop();
+});
+
+window.addEventListener("pointerup", () => dragging = false);
+
+window.addEventListener("pointermove", e => {
+  if(!dragging) return;
+  const dx = e.clientX - startX;
+  if(Math.abs(dx) > 22){
+    next(dx < 0 ? 1 : -1);
+    startX = e.clientX;
+  }
+});
+
+document.getElementById("viewer").addEventListener("wheel", e => {
+  e.preventDefault();
+  zoom = e.deltaY < 0 ? Math.min(zoom + 0.15, 3) : Math.max(zoom - 0.15, 1);
+  applyZoom();
+}, {passive:false});
+
+window.addEventListener("load", render);
+</script>
+</body>
+</html>
